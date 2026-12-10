@@ -1,0 +1,277 @@
+KARENRESERVE — WINDOWS SETUP & PRESENTATION GUIDE
+================================================
+
+WHAT YOU NEED
+- VS Code
+- Full Java JDK 17 (not just the Java Runtime Environment/JRE)
+- Node.js 22 LTS (or a compatible Node version with npm)
+- MySQL Server running locally (MySQL Workbench is the management interface)
+- Internet on the first run to download Maven and npm dependencies
+- Recommended VS Code extensions: Extension Pack for Java, Spring Boot Extension Pack
+- IntelliJ is NOT required.
+
+FIRST-TIME SETUP
+----------------
+1. Extract KarenReserve-Reference-Aligned.zip using Windows Extract All.
+2. Open VS Code. File > Open Folder > select the extracted KarenReserve folder.
+   You should see backend, frontend, database, postman, README.md, SETUP-GUIDE.txt.
+   Do not open the ZIP directly.
+
+3. Start your database server. Use your existing standalone MySQL Server
+   (already working for KarenReserve), or XAMPP if your instructor requires
+   it. Do not run both servers on port 3306.
+
+   Open MySQL Workbench and connect to that same server. You do not need to
+   create the database or tables manually. Spring Boot will create them
+   when you start it in Step 5, then add six sample tables and eight menu
+   items if their catalog is empty. Existing bookings and stock are retained.
+   database/karenreserve.sql is an optional manual setup script for a fresh
+   database, not required for the automatic setup.
+
+4. In VS Code open Terminal > New Terminal. Use PowerShell.
+   Check versions:
+
+   java -version
+   javac -version
+   node -v
+   npm.cmd -v
+
+   If Java or javac is missing, install a full JDK and restart VS Code.
+   If node or npm is missing, install Node.js and restart VS Code.
+
+5. START BACKEND (terminal 1).
+   From the KarenReserve root:
+
+   cd backend
+   $env:DB_USER = "root"
+   $env:DB_PASSWORD = Read-Host "Enter your MySQL password" -MaskInput
+   .\mvnw.cmd spring-boot:run
+
+   If your PowerShell does not recognize -MaskInput, use:
+   $env:DB_PASSWORD = Read-Host "Enter your MySQL password"
+
+   If root has no password, press Enter. Use your actual MySQL username
+   instead of root if needed. These variables are temporary for this terminal.
+   Do not share your actual password or commit it to GitHub.
+   If you installed MySQL on a non-default port, set DB_URL before running:
+   $env:DB_URL = "jdbc:mysql://localhost:3307/karenreserve?createDatabaseIfNotExist=true&serverTimezone=Asia/Manila"
+
+   The first run may take several minutes to download dependencies.
+   Wait until the console says Tomcat started on port 8080 and Started
+   KarenReserveApplication. Leave the terminal running.
+
+   Open MySQL Workbench now, refresh SCHEMAS, and expand
+   karenreserve > Tables. All six entity tables should appear. Right-click
+   restaurant_tables and select Select Rows - Limit 1000 to see the rows.
+   If you previously created the schema and do not want Hibernate to update
+   it, set $env:DB_DDL_AUTO = "validate" before running the backend.
+
+   TEST BACKEND: Open http://localhost:8080/api/tables in your browser.
+   You should get JSON containing the six seeded tables. The root URL / does
+   not have a frontend page; a 404 at localhost:8080/ is normal.
+
+6. START FRONTEND (terminal 2).
+   In VS Code click the + button in Terminal to open a NEW terminal.
+   From the KarenReserve root:
+
+   cd frontend
+   npm.cmd install
+   npm.cmd run dev
+
+   If the new terminal opened inside backend, first run cd ..
+   Wait for Vite to report http://localhost:5173.
+
+7. OPEN THE APP: http://localhost:5173
+   Register using a demo name, demo email and password of 8+ characters.
+   Now test both features. Both terminals and MySQL Server must stay running.
+
+DEMO / TEST CHECKLIST
+---------------------
+Use tomorrow's date so the chosen time is definitely in the future.
+
+1. Register/sign in. Dashboard loads and shows available tables.
+2. Reserve a table: choose Table 3 (4 seats), tomorrow, 12 PM,
+   party size 3, phone 09123456789; confirm.
+3. Verify it appears in My Reservations. Edit party size to 4.
+4. Try booking Table 3 again for the exact same date and time.
+   Expected: conflict message and no duplicate booking.
+5. Try booking 5 guests for a 4-seat table.
+   Expected: validation prevents it.
+6. Go to Reserve Food. Link the Table 3 booking and choose:
+   Chicken Inasal quantity 2, Garlic Rice quantity 2. Confirm.
+   Expected: a food booking with linked table ID, total, and reduced stock.
+7. Edit the food reservation, change an item quantity, verify available
+   portions adjust accordingly.
+8. Try to cancel the table first. Expected: a message asking you to cancel
+   or unlink the linked food booking first.
+9. Cancel food, then cancel table. History shows Cancelled and food stock
+   is restored. The table slot can be booked again.
+10. Create a separate food reservation without linking a table.
+11. Log out and log back in. Your reservation history remains in MySQL.
+12. Create a second test customer. Their reservation history must not
+    show the first customer's bookings.
+
+VERIFY MYSQL RECORDS (Workbench)
+--------------------------------
+Open a new query tab, then execute:
+
+USE karenreserve;
+SELECT user_id, full_name, email, role FROM users;
+SELECT * FROM restaurant_tables;
+SELECT * FROM table_reservations;
+SELECT * FROM menu_items;
+SELECT * FROM food_reservations;
+SELECT * FROM food_reservation_items;
+
+The reservation rows should match the app. Do not display password hashes
+during your presentation.
+
+OPTIONAL ADMIN DEMO
+-------------------
+Register a separate demo account from the React app, then sign out.
+Run this in MySQL Workbench (replace the email with that registered account):
+
+USE karenreserve;
+UPDATE users SET role = 'ADMIN' WHERE email = 'admin@example.com';
+
+Sign in again with the admin account. It can see all bookings and manage
+the table/menu catalog. Customers cannot access those admin endpoints.
+For the two core features, a normal customer account is sufficient.
+
+PRESENTATION DAY: QUICK START
+-----------------------------
+Before class, do the first-time setup once and verify both features.
+Download dependencies ahead of time; don't rely on classroom Wi-Fi.
+
+1. Start MySQL Server (Windows Services > your MySQL service > Start,
+   if it is not running). Open Workbench.
+2. Open KarenReserve folder in VS Code.
+3. Terminal 1:
+   cd backend
+   $env:DB_USER = "root"
+   $env:DB_PASSWORD = Read-Host "Enter your MySQL password" -MaskInput
+   .\mvnw.cmd spring-boot:run
+4. Terminal 2:
+   cd frontend
+   npm.cmd run dev
+5. Open http://localhost:5173 in your browser.
+6. Sign in with your demo account and demonstrate both features.
+7. Show database records in Workbench.
+8. When done, Ctrl+C in both terminals stops the app.
+
+If offline after a full successful build, Maven can run in offline mode:
+   .\mvnw.cmd -o spring-boot:run
+This works only if all required dependencies have already been cached.
+
+HOW TO EXPLAIN THE CODE DURING DEFENSE
+-------------------------------------
+React collects reservation inputs using useState. When submitted, fetch()
+sends JSON to the REST API. Vite proxies /api to Spring Boot. The controller
+receives it, the service checks ownership, capacity, bookings and stock,
+and the repository uses JPA to save data to MySQL. The response updates
+React's lists and shows the result. One database is shared across both features.
+
+Backend source: backend/src/main/java/com/cituccs/karenreserve/
+  entity/      - six JPA entities corresponding to the ERD
+  repository/ - database access methods
+  service/    - business rules, transactions and salted password hashing
+  controller/ - feature-specific REST endpoints and error messages
+  config/     - initial sample catalog (only if empty)
+  KarenReserveApplication.java - Spring Boot main entry point
+  application.properties under src/main/resources - MySQL configuration
+
+Frontend:
+  src/App.tsx    - React reservation pages, navigation and state
+  src/pages/LoginPage.tsx - login and registration
+  src/components/FormComponents.tsx - shared controls
+  src/types.ts   - TypeScript API response types
+  src/api.ts     - fetch calls
+  src/styles.css - frontend styling
+  vite.config.ts - API proxy
+
+COMMON ISSUES
+-------------
+"Access denied for user root" 
+    Check your MySQL username and password. Set the environment variables
+    again in terminal 1, then restart the backend.
+"Unknown database karenreserve" / Hibernate schema-validation error
+    Check the MySQL account has CREATE permissions. Auto setup uses ddl-auto=update.
+    The SQL script is an optional fallback for a fresh database.
+"Communications link failure" / connection refused on port 3306
+    Start MySQL Server. Check its port and connection in Workbench.
+"release version 17 not supported" / javac not found
+    Use a full Java JDK 17 or a later compatible JDK, not a JRE.
+    Set JAVA_HOME to the JDK installation and restart VS Code if needed.
+"npm.ps1 cannot be loaded because running scripts is disabled"
+    Use npm.cmd install and npm.cmd run dev in PowerShell.
+"Port 8080/5173 already in use"
+    Stop the earlier backend or frontend terminal with Ctrl+C.
+"Failed to fetch"/"Request failed"
+    Ensure both servers are running and open the React address on localhost.
+"Could not resolve dependencies"
+    Check your internet connection; retry Maven or npm on a normal network.
+If you encounter a different error, copy the full terminal log (do not
+include your database password) so we can troubleshoot.
+
+AUTOMATED TESTS (optional)
+--------------------------
+In a third terminal from project root:
+   cd backend
+   .\mvnw.cmd test
+Tests use a separate in-memory H2 database; they won't modify MySQL data.
+Then run the manual real-MySQL checklist above.
+
+POSTMAN — BACKEND PRESENTATION (matches your teacher's lecture)
+------------------------------------------------------------
+1. Open Postman. Choose Import > Files, and select:
+   postman/KarenReserve.postman_collection.json
+2. Start your MySQL server and Spring Boot backend. React is not required
+   for this part of the demonstration.
+3. Open the KarenReserve collection. Under Variables, check baseUrl is
+   http://localhost:8080. Use a new demoEmail if you register again, or
+   use Login for an existing registered account.
+4. Expand folder 1. Select a request and click Send.
+   Register or log in first. Postman automatically saves the JSESSIONID
+   session cookie; keep cookies enabled.
+5. Send GET restaurant tables and GET menu items to demonstrate retrieval.
+6. Use folder 2 to demonstrate POST (create), GET (read), PUT (edit).
+   The duplicate booking should return 409 Conflict.
+7. Use folder 3 to create, read, edit, and cancel linked/standalone food
+   reservations. Reservation IDs are automatically saved to collection
+   variables. The test date defaults to tomorrow in Philippine time.
+8. Use folder 4 to cancel the table reservation, view history, log out.
+9. In Workbench, refresh SCHEMAS > karenreserve > Tables.
+   Right-click a table and select "Select Rows - Limit 1000" to display
+   its actual database records. Table and food cancellations stay visible
+   with status CANCELLED. For a live record demo, show records before
+   cancelling them as well.
+10. If a request returns 401, log in again and check the session cookie.
+    If a demo table/time is already occupied, change the date or slot.
+
+TYPESCRIPT FRONTEND
+-------------------
+The frontend uses React + Vite + TypeScript. Run npm.cmd run typecheck for a type check and npm.cmd run build to create a production build. No XAMPP is needed (the existing MySQL Server and Spring Boot embedded Tomcat are sufficient).
+
+OPTIONAL XAMPP MODE AND CLASSROOM REFERENCE
+-------------------------------------------
+If your instructor requires XAMPP:
+1. Stop the standalone MySQL Windows service using Windows Services.
+2. Start MySQL in XAMPP Control Panel. Apache is not needed.
+3. Open MySQL Workbench and connect to the XAMPP database server/port.
+4. From backend, set the correct DB_USER and DB_PASSWORD. For a blank root
+   password, $env:DB_PASSWORD = "".
+5. Start the backend as usual. A fresh karenreserve database should be
+   created by Spring Boot. Refresh Workbench to see the actual tables.
+6. Launch React as usual. XAMPP normally packages MariaDB; verify the
+   JDBC connection on your machine before presentation.
+NOTE: Standalone MySQL and XAMPP have separate data directories. Switching
+servers does not copy your existing reservations; the application creates
+a fresh schema and sample catalog on the new server unless you migrate data.
+
+Optional private credentials file (like the classroom reference):
+Copy backend/src/main/resources/application-local.properties.example
+as application-local.properties in the same folder. Edit its username and
+password to match the local server. The real file is ignored by Git.
+Do not include it in any public submission. If you use the private file,
+there is no need to set DB_USER / DB_PASSWORD each time. The example is
+not loaded by Spring Boot. Optional local file values override defaults.

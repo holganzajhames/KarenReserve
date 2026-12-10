@@ -1,0 +1,40 @@
+KARENRESERVE - QUICK START (WINDOWS)
+1. Install Java 17, Node.js and MySQL Server if missing.
+2. Open MySQL Workbench and connect to your local server (port 3306).
+3. Double-click START-KarenReserve.bat and enter your MySQL root password.
+   First run installs frontend packages. Internet is needed for dependencies.
+4. Open http://localhost:5173 if the browser does not open automatically.
+   Keep the backend and frontend windows running.
+5. Register a customer and test both reservations.
+
+ADMIN / OWNER (one-time setup)
+Register a separate account with email admin@example.com and your own password.
+Log out. In MySQL Workbench execute:
+USE karenreserve;
+UPDATE users SET role='ADMIN' WHERE email='admin@example.com';
+Log in using that account. It can manage all reservations, tables and menu.
+Normal registration always creates CUSTOMER accounts.
+
+MANUAL START (if launcher fails)
+Open KarenReserve in VS Code. In terminal 1:
+cd backend
+$env:DB_USER = "root"
+$env:DB_PASSWORD = Read-Host "Enter MySQL password"
+.\mvnw.cmd spring-boot:run
+In a new terminal at project root:
+cd frontend
+npm.cmd install
+npm.cmd run dev
+On subsequent runs skip npm.cmd install.
+
+DATABASE / ERD
+Spring Boot creates the six tables automatically; existing data is reused.
+Workbench: refresh Schemas > karenreserve > Tables.
+Database > Reverse Engineer > select karenreserve > Execute > Finish.
+Postman: import postman/KarenReserve.postman_collection.json.
+
+NOTES
+The Rollup WASM override is included for the previous Windows native module error.
+The first npm install generates a fresh package-lock.json; commit it after testing.
+No XAMPP needed for standalone MySQL. Do not start two DB servers on port 3306.
+Stop old app terminals before starting this version. Never share DB passwords.

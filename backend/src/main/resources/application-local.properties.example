@@ -1,0 +1,7 @@
+# Copy as application-local.properties if you prefer a private settings file.
+# The original is only an example and is not loaded.
+# These defaults suit a typical XAMPP setup; for standalone MySQL use your own password.
+spring.datasource.username=root
+spring.datasource.password=
+# Optional URL for a different database port:
+# spring.datasource.url=jdbc:mysql://localhost:3307/karenreserve?createDatabaseIfNotExist=true&serverTimezone=Asia/Manila
